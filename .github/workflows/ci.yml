@@ -1,0 +1,75 @@
+
+name: Android CI
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+      - feature/ci-cd-setup
+
+  pull_request:
+    branches:
+      - develop
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android App
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check Gradle Wrapper
+        id: wrapper
+        run: |
+          if [ -f "./gradlew" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Gradle Wrapper not found. Skipping Android build."
+          fi
+
+      - name: Set up JDK 21
+        if: steps.wrapper.outputs.available == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        if: steps.wrapper.outputs.available == 'true'
+        uses: android-actions/setup-android@v4
+
+      - name: Set up Gradle
+        if: steps.wrapper.outputs.available == 'true'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Grant execute permission to Gradle Wrapper
+        if: steps.wrapper.outputs.available == 'true'
+        run: chmod +x ./gradlew
+
+      - name: Build Android Debug APK
+        if: steps.wrapper.outputs.available == 'true'
+        run: ./gradlew :androidApp:assembleDebug
+
+      - name: Upload Android APK
+        if: steps.wrapper.outputs.available == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: AgentFlowAI-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+
+
+
+
+
+
